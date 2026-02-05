@@ -20,53 +20,76 @@ async function main() {
     fetch: fetch,
   });
 
-  const response = await client.chat.completions.create({
-    model: "anthropic/claude-haiku-4.5",
-    messages: [{ role: "user", content: prompt }],
-    tools: [
-      {
-        type: "function",
-        function: {
-          name: "read",
-          description: "Read and return the contents of a file",
-          parameters: {
-            type: "object",
-            properties: {
-              file_path: {
-                type: "string",
-                description: "The path to the file to read",
-              },
+  // Initialize conversation with user's prompt
+  const messages = [{ role: "user", content: prompt }];
+
+  // Define tools
+  const tools = [
+    {
+      type: "function",
+      function: {
+        name: "read",
+        description: "Read and return the contents of a file",
+        parameters: {
+          type: "object",
+          properties: {
+            file_path: {
+              type: "string",
+              description: "The path to the file to read",
             },
-            required: ["file_path"],
           },
+          required: ["file_path"],
         },
       },
-    ]
-  });
+    },
+  ];
 
-  if (!response.choices || response.choices.length === 0) {
-    throw new Error("no choices in response");
-  }
+  // Agent loop - continue until LLM provides final response
+  while (true) {
+    // Make API request with current conversation history
+    const response = await client.chat.completions.create({
+      model: "anthropic/claude-haiku-4.5",
+      messages: messages,
+      tools: tools,
+    });
 
-  const message = response.choices[0].message;
-  // Check if the response contains tool calls
-  if (message.tool_calls && message.tool_calls.length > 0) {
-    const toolCall = message.tool_calls[0];
-
-    // Parse the tool name and arguments
-    const functionName = toolCall.function.name;
-    const args = JSON.parse(toolCall.function.arguments);
-
-    // Execute the Read tool
-    if (functionName.toLowerCase() === "read") {
-      const fs = await import("fs/promises");
-      const fileContents = await fs.readFile(args.file_path, "utf-8");
-      console.log(fileContents);
-    } else {
-      throw new Error(`Unknown tool: ${functionName}`);
+    if (!response.choices || response.choices.length === 0) {
+      throw new Error("no choices in response");
     }
-  } else {
-    console.log(message.content);
+
+    const message = response.choices[0].message;
+
+    // Add assistant's response to conversation
+    messages.push(message);
+
+    // Check if there are tool calls to execute
+    if (message.tool_calls && message.tool_calls.length > 0) {
+      // Execute all tool calls
+      for (const toolCall of message.tool_calls) {
+        const functionName = toolCall.function.name;
+        const args = JSON.parse(toolCall.function.arguments);
+
+        let toolResult;
+        if (functionName.toLowerCase() === "read") {
+          const fs = await import("fs/promises");
+          toolResult = await fs.readFile(args.file_path, "utf-8");
+        } else {
+          throw new Error(`Unknown tool: ${functionName}`);
+        }
+
+        // Add tool result to conversation
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: toolResult,
+        });
+      }
+      // Continue loop to send tool results back to LLM
+    } else {
+      // No tool calls - LLM has finished
+      console.log(message.content);
+      break;
+    }
   }
 }
 
