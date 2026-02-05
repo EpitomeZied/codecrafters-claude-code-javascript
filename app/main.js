@@ -41,26 +41,6 @@ async function main() {
           },
         },
       },
-    ],
-    choices: [
-      {
-        index: 0,
-        message: {
-          role: "assistant",
-          content: "null",
-          tool_calls: [
-            {
-              id: "call_abc123",
-              type: "function",
-              function: {
-                name: "Read",
-                arguments: '{"file_path": "/path/to/file.txt"}',
-              },
-            },
-          ],
-        },
-        finish_reason: "tool_calls",
-      },
     ]
   });
 
@@ -68,11 +48,26 @@ async function main() {
     throw new Error("no choices in response");
   }
 
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  // console.error("Logs from your program will appear here!");
+  const message = response.choices[0].message;
+  // Check if the response contains tool calls
+  if (message.tool_calls && message.tool_calls.length > 0) {
+    const toolCall = message.tool_calls[0];
 
-  // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+    // Parse the tool name and arguments
+    const functionName = toolCall.function.name;
+    const args = JSON.parse(toolCall.function.arguments);
+
+    // Execute the Read tool
+    if (functionName.toLowerCase() === "read") {
+      const fs = await import("fs/promises");
+      const fileContents = await fs.readFile(args.file_path, "utf-8");
+      console.log(fileContents);
+    } else {
+      throw new Error(`Unknown tool: ${functionName}`);
+    }
+  } else {
+    console.log(message.content);
+  }
 }
 
 main();
