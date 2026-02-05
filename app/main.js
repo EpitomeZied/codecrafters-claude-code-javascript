@@ -61,7 +61,7 @@ async function main() {
         },
         finish_reason: "tool_calls",
       },
-    ],
+    ]
   });
 
   if (!response.choices || response.choices.length === 0) {
