@@ -63,6 +63,23 @@ async function main() {
         },
       },
     },
+    {
+      type: "function",
+      function: {
+        name: "Bash",
+        description: "Execute a shell command",
+        parameters: {
+          type: "object",
+          required: ["command"],
+          properties: {
+            command: {
+              type: "string",
+              description: "The command to execute",
+            },
+          },
+        },
+      },
+    },
   ];
 
   // Agent loop - continue until LLM provides final response
@@ -98,6 +115,10 @@ async function main() {
           const fs = await import("fs/promises");
           await fs.writeFile(args.file_path, args.content, "utf-8");
           toolResult = "File written successfully";
+        } else if (functionName.toLowerCase() === "bash") {
+          const { exec } = await import("child_process");
+          const { stdout, stderr } = await exec(args.command);
+          toolResult = stdout || stderr;
         } else {
           throw new Error(`Unknown tool: ${functionName}`);
         }
