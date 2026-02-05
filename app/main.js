@@ -117,8 +117,15 @@ async function main() {
           toolResult = "File written successfully";
         } else if (functionName.toLowerCase() === "bash") {
           const { exec } = await import("child_process");
-          const { stdout, stderr } = await exec(args.command);
-          toolResult = stdout || stderr;
+          const { promisify } = await import("util");
+          const execPromise = promisify(exec);
+
+          try {
+            const { stdout, stderr } = await execPromise(args.command);
+            toolResult = stdout || stderr || "Command executed successfully";
+          } catch (error) {
+            toolResult = `Error: ${error.message}\n${error.stderr || ""}`;
+          }
         } else {
           throw new Error(`Unknown tool: ${functionName}`);
         }
