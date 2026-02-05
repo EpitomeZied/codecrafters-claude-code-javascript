@@ -47,7 +47,7 @@ async function main() {
         index: 0,
         message: {
           role: "assistant",
-          content: "",
+          content: "null",
           tool_calls: [
             {
               id: "call_abc123",
