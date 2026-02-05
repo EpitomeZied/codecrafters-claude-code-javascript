@@ -94,6 +94,10 @@ async function main() {
         if (functionName.toLowerCase() === "read") {
           const fs = await import("fs/promises");
           toolResult = await fs.readFile(args.file_path, "utf-8");
+        } else if (functionName.toLowerCase() === "write") {
+          const fs = await import("fs/promises");
+          await fs.writeFile(args.file_path, args.content, "utf-8");
+          toolResult = "File written successfully";
         } else {
           throw new Error(`Unknown tool: ${functionName}`);
         }
