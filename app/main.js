@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import fetch from "node-fetch";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -16,6 +17,7 @@ async function main() {
   const client = new OpenAI({
     apiKey: apiKey,
     baseURL: baseURL,
+    fetch: fetch,
   });
 
   const response = await client.chat.completions.create({
